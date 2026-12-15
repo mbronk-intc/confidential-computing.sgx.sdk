@@ -347,7 +347,11 @@ jobs:
           elif unshare -rn true 2>/dev/null; then
             unshare -rn -- "$@"
           else
-            sudo -n -E env "PATH=$PATH" unshare -n -- \
+            # Pass the whole environment (CCACHE_*, HOME, PATH, ...) explicitly: sudo-rs
+            # (Ubuntu 26.04+) ignores `sudo -E`; classic sudo behaves the same with this.
+            local -a envs
+            mapfile -d '' envs < <(env -0)
+            sudo -n env "${envs[@]}" unshare -n -- \
               setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups -- "$@"
           fi
         }
