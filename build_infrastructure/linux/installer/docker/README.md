@@ -66,7 +66,7 @@ The [Dockerfile](Dockerfile) is multi-stage and **downloads** prebuilt SGX packa
 
 Two stages are meant to be built as `--target`; the rest are shared or intermediate:
 
-- `sgxbase` *(base)* — Ubuntu 24.04 plus the Intel SGX APT repo (the live 01.org repo, or a staged local one). Shared by every other stage.
+- `sgxbase` *(base)* — Ubuntu (24.04 unless `UBUNTU_VERSION` says otherwise) plus the Intel SGX APT repo (the live 01.org repo, or a staged local one). Shared by every other stage.
 - `build_env` *(intermediate)* — `sgxbase` + `build-essential` + the SGX SDK. Sample-independent, so it caches once and is reused across all samples and modes.
 - `sgx_sample_builder` *(intermediate)* — builds `SAMPLE_NAME` and stages its runtime artifacts into a clean tree. With `SAMPLE_CCACHE=1`, compiles go through `ccache` in the BuildKit cache mount `sgx-sample-ccache`.
 - `ccache_import` / `ccache_export` *(auxiliary)* — copy that cache mount in from / out to a host directory (the build context), so it survives a fresh Docker daemon. The run scripts use them for `SAMPLE_CCACHE_DIR`.
@@ -80,6 +80,7 @@ Every knob is a `--build-arg` with a per-sample default supplied by the run scri
 | Build-arg | Default | Stage(s) | Purpose |
 |---|---|---|---|
 | `SGX_VERSION` | *(empty)* | `sgxbase`, `build_env` | Pin the whole SGX stack to one 01.org release (e.g. `2.29`); empty tracks the rolling `latest`. |
+| `UBUNTU_VERSION` | `24.04` | all | Ubuntu release of the `ubuntu:<version>` base image (e.g. `26.04`); 01.org must publish SGX packages for it. The run scripts pass it from the `UBUNTU_VERSION` environment variable, see [Using local prebuilts](#using-local-prebuilts). |
 | `SAMPLE_NAME` | `SampleEnclave` | `sgx_sample_builder`, `sample` | Which `SampleCode/` sample to build and run. |
 | `SGX_MODE` | `HW` | `sgx_sample_builder` | `HW`, or `SIM` for the simulation runtime (no SGX hardware/driver). |
 | `SGX_DEBUG` | `0` | `sgx_sample_builder` | SGX debug build flag passed to the sample's `make`. |
@@ -99,6 +100,10 @@ To use locally staged SGX artifacts instead of downloading from 01.org, export t
 - `SGX_OVERRIDE_SDK_INSTALLER_PATH` — host path to an SDK installer (`sgx_linux_x64_sdk_*.bin`), used instead of downloading from the `SGX_VERSION` release tree.
 - `SGX_OVERRIDE_LOCAL_REPO_TGZ_PATH` — host path to a `sgx_debian_local_repo.tgz` (from 01.org distro dirs, or `make deb_local_repo`), used instead of the live 01.org APT repo. The `SGX_VERSION` apt pin is skipped automatically (the tgz already pins versions).
 - `SGX_OVERRIDE_LOCAL_PACKAGES_TGZ_PATH` — host path to a flat `packages.tgz` bundle of loose `.deb` files (not a full apt repo). It is layered on top of whichever repo above is active, as a dpkg-scanned local source pinned above everything (Origin `sgx-local-pkgs`, priority 1001), so its packages win while anything it lacks still resolves from the base repo.
+
+Local prebuilts need an image on the Ubuntu release they were built on: binaries built against a newer glibc do not run on an older one.
+So when any of these is set and `UBUNTU_VERSION` is not, the run scripts use the host's Ubuntu release.
+Set `UBUNTU_VERSION` (e.g. `24.04`) when the artifacts were built elsewhere.
 
 ### Compose stack and profiles
 

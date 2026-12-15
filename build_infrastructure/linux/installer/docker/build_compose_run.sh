@@ -36,7 +36,7 @@ build_sample_image() {
               --build-arg INSTALL_DCAP_QVL="$INSTALL_DCAP_QVL" \
               --build-arg SAMPLE_EXTRA_RUNTIME_PACKAGES="$SAMPLE_EXTRA_RUNTIME_PACKAGES" \
               --build-arg SAMPLE_CCACHE="$SAMPLE_CCACHE" \
-              $SGX_VERSION_ARG \
+              $SGX_VERSION_ARG $UBUNTU_VERSION_ARG \
               -t sgx_sample -f - ./
 }
 
@@ -48,7 +48,7 @@ build_aesm_image() {
               --build-arg COLLATERAL_PROVIDER="$COLLATERAL_PROVIDER" \
               --build-arg INSTALL_DCAP_QPL="$INSTALL_DCAP_QPL" \
               --build-arg AESM_QPL_LOG_LEVEL="${AESM_QPL_LOG_LEVEL:-}" \
-              $SGX_VERSION_ARG -t sgx_aesm -f - ./
+              $SGX_VERSION_ARG $UBUNTU_VERSION_ARG -t sgx_aesm -f - ./
 }
 
 build_images() {

@@ -9,7 +9,7 @@
 # and transitively via helpers/sample-defaults.sh): small docker/group helpers plus optional
 # local-artifact staging. The docker build/run invocation stays in each calling script.
 #
-# Resolved outputs (in the sourcing shell): SGX_VERSION_ARG,
+# Resolved outputs (in the sourcing shell): SGX_VERSION_ARG, UBUNTU_VERSION_ARG,
 # SGX_OVERRIDE_SDK_INSTALLER_PATH, SGX_OVERRIDE_LOCAL_REPO_TGZ_PATH,
 # SGX_OVERRIDE_LOCAL_PACKAGES_TGZ_PATH.
 # Provides: sd_die(), trace_run(), sd_tries(), sd_dockerfile(), sd_retry(), compose_cmd(),
@@ -160,6 +160,19 @@ SGX_VERSION_ARG=${SGX_VERSION:+--build-arg SGX_VERSION=$SGX_VERSION}
 SGX_OVERRIDE_SDK_INSTALLER_PATH="${SGX_OVERRIDE_SDK_INSTALLER_PATH:-}"
 SGX_OVERRIDE_LOCAL_REPO_TGZ_PATH="${SGX_OVERRIDE_LOCAL_REPO_TGZ_PATH:-}"
 SGX_OVERRIDE_LOCAL_PACKAGES_TGZ_PATH="${SGX_OVERRIDE_LOCAL_PACKAGES_TGZ_PATH:-}"
+
+# --- Ubuntu release of the images --------------------------------------------------------------
+# UBUNTU_VERSION picks the ubuntu:<version> base image; empty keeps the Dockerfile default (24.04).
+# Local artifacts above are usually built on this host and need its glibc, so when any is set and
+# UBUNTU_VERSION is not, default to this host's Ubuntu release (if the host runs Ubuntu).
+UBUNTU_VERSION="${UBUNTU_VERSION:-}"
+if [ -z "$UBUNTU_VERSION" ] && [ -n "$SGX_OVERRIDE_SDK_INSTALLER_PATH$SGX_OVERRIDE_LOCAL_REPO_TGZ_PATH$SGX_OVERRIDE_LOCAL_PACKAGES_TGZ_PATH" ]; then
+    UBUNTU_VERSION=$(. /etc/os-release 2>/dev/null && [ "${ID:-}" = ubuntu ] && echo "${VERSION_ID:-}") || UBUNTU_VERSION=
+fi
+case "$UBUNTU_VERSION" in
+    *[!0-9.]*|.*|*.|*..*) sd_die "invalid UBUNTU_VERSION='$UBUNTU_VERSION' (expected digits and dots, e.g. 26.04)" || return $? ;;
+esac
+UBUNTU_VERSION_ARG=${UBUNTU_VERSION:+--build-arg UBUNTU_VERSION=$UBUNTU_VERSION}
 
 # Stage the optional local artifacts into _sgx_local_artifacts/ (tracked dir with a .keep sentinel)
 # for the Dockerfile COPY. Clear stale files first, then copy. Call once knobs are validated.

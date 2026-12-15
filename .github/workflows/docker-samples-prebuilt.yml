@@ -190,6 +190,16 @@ jobs:
             [ -n "$bin" ] || { echo "ERROR: no *.bin in artifact '${{ inputs.sdk_installer_artifact }}'" >&2; exit 1; }
             echo "SGX_OVERRIDE_SDK_INSTALLER_PATH=$bin" >> "$GITHUB_ENV"
             echo "Using local SDK installer override: $bin"
+            # Build the images on the Ubuntu release the installer was built on (its binaries need
+            # that glibc); without the file the helper scripts fall back to this runner's release.
+            osr="$GITHUB_WORKSPACE/_local_overrides/sdk/build-host-os-release"
+            if [ -f "$osr" ]; then
+              ver=$(. "$osr" && [ "${ID:-}" = ubuntu ] && echo "${VERSION_ID:-}" || true)
+              if [ -n "$ver" ]; then
+                echo "UBUNTU_VERSION=$ver" >> "$GITHUB_ENV"
+                echo "Using the SDK build host's Ubuntu release: $ver"
+              fi
+            fi
           fi
           if [ -n "${{ inputs.local_packages_artifact }}" ]; then
             tgz=$(ls -1 "$GITHUB_WORKSPACE"/_local_overrides/packages/*.tgz 2>/dev/null | head -n1 || true)

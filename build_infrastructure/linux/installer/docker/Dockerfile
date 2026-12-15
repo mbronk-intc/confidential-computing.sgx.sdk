@@ -10,9 +10,12 @@
 
 # Install prefix for the downloaded SGX SDK; declared before the first FROM to share across stages (each redeclares it bare).
 ARG SDK_INSTALL_DIR=/opt/intel
+# Ubuntu release of every image (ubuntu:UBUNTU_VERSION); must match the release a staged local SDK
+# installer or package bundle was built on (a binary built against a newer glibc cannot run on an older one).
+ARG UBUNTU_VERSION=24.04
 
 # ===== Stage 1/4: sgxbase -- common base that wires up the Intel SGX apt source =====
-FROM ubuntu:24.04 AS sgxbase
+FROM ubuntu:${UBUNTU_VERSION} AS sgxbase
 # [1.1] Install fetch tools (ca-certificates/gnupg/wget) for the repo key + SDK installer.
 RUN apt-get update && apt-get install -y \
     ca-certificates \
@@ -205,13 +208,13 @@ EOF
 # The cache mount lives in one Docker daemon; these let a fresh daemon (e.g. CI) restore and save it.
 # Build each with the host cache dir as the context (the run scripts do this for SAMPLE_CCACHE_DIR).
 # CCACHE_SYNC_NONCE forces a re-run; --no-cache would instead hand the step an empty cache mount.
-FROM ubuntu:24.04 AS ccache_import
+FROM ubuntu:${UBUNTU_VERSION} AS ccache_import
 ARG CCACHE_SYNC_NONCE=
 RUN --mount=type=cache,id=sgx-sample-ccache,target=/root/.cache/ccache \
     --mount=type=bind,target=/ccache-seed \
     cp -a /ccache-seed/. /root/.cache/ccache/
 
-FROM ubuntu:24.04 AS ccache_export_tree
+FROM ubuntu:${UBUNTU_VERSION} AS ccache_export_tree
 ARG CCACHE_SYNC_NONCE=
 RUN --mount=type=cache,id=sgx-sample-ccache,target=/root/.cache/ccache \
     mkdir /ccache-out && cp -a /root/.cache/ccache/. /ccache-out/

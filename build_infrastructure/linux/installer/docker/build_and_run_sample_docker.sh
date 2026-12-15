@@ -39,7 +39,7 @@ build_image() {
               --build-arg INSTALL_DCAP_QVL="$INSTALL_DCAP_QVL" \
               --build-arg SAMPLE_EXTRA_RUNTIME_PACKAGES="$SAMPLE_EXTRA_RUNTIME_PACKAGES" \
               --build-arg SAMPLE_CCACHE="$SAMPLE_CCACHE" \
-              $SGX_VERSION_ARG \
+              $SGX_VERSION_ARG $UBUNTU_VERSION_ARG \
               -t sgx_sample -f - ./
 }
 

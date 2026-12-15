@@ -31,7 +31,7 @@ build_aesm_image() {
                            --build-arg INSTALL_DCAP_QPL="$INSTALL_DCAP_QPL" \
                            --build-arg COLLATERAL_PROVIDER="$COLLATERAL_PROVIDER" \
                            --build-arg AESM_QPL_LOG_LEVEL="$AESM_QPL_LOG_LEVEL" \
-                           $SGX_VERSION_ARG -t sgx_aesm -f - ./
+                           $SGX_VERSION_ARG $UBUNTU_VERSION_ARG -t sgx_aesm -f - ./
 }
 sd_retry "$BUILD_TRIES" build_aesm_image
 

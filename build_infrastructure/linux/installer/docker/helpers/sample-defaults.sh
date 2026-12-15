@@ -12,7 +12,7 @@
 #
 # Resolved outputs (exported in the sourcing shell): SAMPLE_NAME, SGX_MODE, QUOTE_PROVIDER,
 # COLLATERAL_PROVIDER, USE_AESM, INSTALL_DCAP_QPL, INSTALL_DCAP_QVL,
-# SAMPLE_EXTRA_RUNTIME_PACKAGES, SAMPLE_CCACHE, SGX_VERSION_ARG, SGX_OVERRIDE_SDK_INSTALLER_PATH,
+# SAMPLE_EXTRA_RUNTIME_PACKAGES, SAMPLE_CCACHE, SGX_VERSION_ARG, UBUNTU_VERSION_ARG, SGX_OVERRIDE_SDK_INSTALLER_PATH,
 # SGX_OVERRIDE_LOCAL_REPO_TGZ_PATH, SGX_OVERRIDE_LOCAL_PACKAGES_TGZ_PATH.
 #
 # Behavior: callers may pre-set knobs and this resolver applies those values when valid;
@@ -158,6 +158,7 @@ sd_pkgs_src='<none>'
         'INSTALL_DCAP_QVL'                     "$INSTALL_DCAP_QVL" \
         'SAMPLE_EXTRA_RUNTIME_PACKAGES'        "${SAMPLE_EXTRA_RUNTIME_PACKAGES:-<none>}" \
         'SGX_VERSION'                          "${SGX_VERSION:-<rolling latest>}" \
+        'UBUNTU_VERSION'                       "${UBUNTU_VERSION:-<Dockerfile default>}" \
         'SGX_OVERRIDE_SDK_INSTALLER_PATH'      "$sd_sdk_src" \
         'SGX_OVERRIDE_LOCAL_REPO_TGZ_PATH'     "$sd_repo_src" \
         'SGX_OVERRIDE_LOCAL_PACKAGES_TGZ_PATH' "$sd_pkgs_src" \
@@ -215,7 +216,7 @@ sd_aesm_flags() {
 sd_ccache_import() {
     [ -n "$SAMPLE_CCACHE_DIR" ] || return 0
     mkdir -p "$SAMPLE_CCACHE_DIR" || { echo "WARNING: cannot create SAMPLE_CCACHE_DIR; ccache not restored" >&2; return 0; }
-    sd_dockerfile | trace_run docker build --target ccache_import \
+    sd_dockerfile | trace_run docker build --target ccache_import $UBUNTU_VERSION_ARG \
         --build-arg CCACHE_SYNC_NONCE="$(date +%s)-$$" -o type=cacheonly -f - "$SAMPLE_CCACHE_DIR" ||
         echo "WARNING: ccache restore from SAMPLE_CCACHE_DIR failed; building with the daemon's cache" >&2
 }
@@ -226,7 +227,7 @@ sd_ccache_export() {
     # drop any number of trailing slashes, whereas ${VAR%/} only drops one.
     sd_cc_tmp=$(mktemp -d "$(dirname -- "$SAMPLE_CCACHE_DIR")/$(basename -- "$SAMPLE_CCACHE_DIR").tmp.XXXXXX") ||
         { echo "WARNING: cannot create a temp dir next to SAMPLE_CCACHE_DIR; ccache not saved" >&2; return 0; }
-    if sd_dockerfile | trace_run docker build --target ccache_export \
+    if sd_dockerfile | trace_run docker build --target ccache_export $UBUNTU_VERSION_ARG \
         --build-arg CCACHE_SYNC_NONCE="$(date +%s)-$$" -o "type=local,dest=$sd_cc_tmp" -f - "$sd_cc_tmp" &&
         rm -rf "$SAMPLE_CCACHE_DIR" && mv "$sd_cc_tmp" "$SAMPLE_CCACHE_DIR"; then
         return 0
