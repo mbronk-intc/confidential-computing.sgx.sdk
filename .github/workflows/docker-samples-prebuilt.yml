@@ -141,6 +141,8 @@ jobs:
       # Build attempts the helper scripts make before failing (absorbs transient network/registry
       # hiccups pulling prebuilt SGX packages). 1 would be a single try; CI retries.
       CI_BUILD_TRIES: 3
+      # Base wait between those attempts (doubles, capped at 30s); the default 2s retries inside a blip.
+      SD_RETRY_BASE_DELAY: 10
       # ccache rows: host dir the helper scripts restore/save the sample compiler cache through.
       SAMPLE_CCACHE_DIR: ${{ matrix.ccache && format('{0}/.sample-ccache', github.workspace) || '' }}
     steps:

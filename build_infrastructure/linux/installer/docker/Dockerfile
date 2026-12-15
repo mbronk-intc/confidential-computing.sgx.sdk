@@ -14,10 +14,15 @@ ARG SDK_INSTALL_DIR=/opt/intel
 # ===== Stage 1/4: sgxbase -- common base that wires up the Intel SGX apt source =====
 FROM ubuntu:24.04 AS sgxbase
 # [1.1] Install fetch tools (ca-certificates/gnupg/wget) for the repo key + SDK installer.
-RUN apt-get update && apt-get install -y \
+# apt and wget retry transient network failures here and in every child stage; by default wget
+# gives up at once on a DNS lookup failure or a refused connection.
+RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries && \
+    apt-get update && apt-get install -y \
     ca-certificates \
     gnupg \
-    wget
+    wget && \
+    printf '%s\n' 'tries = 5' 'waitretry = 10' 'timeout = 30' 'retry_connrefused = on' \
+      'retry_on_host_error = on' 'retry_on_http_error = 429,500,502,503,504' >> /etc/wgetrc
 
 # [1.2] Stage optional local override artifacts into the build (empty by default).
 # _sgx_local_artifacts/ is a transient staging dir (created/removed by the build scripts; empty = none).
@@ -33,7 +38,7 @@ COPY _sgx_local_artifacts/ /tmp/sgx_local_artifacts/
 RUN if [ ! -f /tmp/sgx_local_artifacts/repo.tgz ]; then \
       # Default: add the live Intel SGX apt repo on 01.org (fetch its signing key).
       mkdir -p /etc/apt/keyrings && \
-      wget -qO /etc/apt/keyrings/intel-sgx-deb.asc https://download.01.org/intel-sgx/sgx_repo/ubuntu/intel-sgx-deb.key && \
+      wget -nv -O /etc/apt/keyrings/intel-sgx-deb.asc https://download.01.org/intel-sgx/sgx_repo/ubuntu/intel-sgx-deb.key && \
       . /etc/os-release && \
       echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/intel-sgx-deb.asc] https://download.01.org/intel-sgx/sgx_repo/ubuntu $VERSION_CODENAME main" > /etc/apt/sources.list.d/intel-sgx.list; \
     else \
